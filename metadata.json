@@ -1,0 +1,6 @@
+{
+  "name": "HyperLock",
+  "description": "Công cụ giải mã, kiểm tra, chỉnh sửa và đóng gói lại tệp Unity AssetBundle (UnityFS) dễ dàng trên Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

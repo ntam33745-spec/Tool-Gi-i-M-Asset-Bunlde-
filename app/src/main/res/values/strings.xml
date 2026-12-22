@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">HyperLock</string>
+    <string name="tagline">Giải mã &amp; Chỉnh sửa AssetBundle</string>
+    <string name="nav_vault">Kho</string>
+    <string name="nav_inspector">Cấu trúc</string>
+    <string name="nav_keys">Khóa</string>
+    <string name="nav_settings">Cài đặt</string>
+    <string name="action_open_bundle">Mở AssetBundle</string>
+    <string name="action_upload_file">Upload File</string>
+    <string name="action_upload_subtitle">Tải lên file AssetBundle</string>
+    <string name="action_add_function">Thêm từ / hàm</string>
+    <string name="action_create_sample">Tạo tệp mẫu</string>
+    <string name="action_scan_xor">Quét XOR</string>
+    <string name="action_save_repack">Đóng gói &amp; Lưu</string>
+    <string name="action_decrypt">Giải mã</string>
+    <string name="action_apply">Áp dụng</string>
+    <string name="action_export_node">Xuất node</string>
+    <string name="action_replace_node">Thay thế tệp</string>
+    <string name="action_rename">Đổi tên</string>
+    <string name="action_delete">Xóa</string>
+    <string name="action_add_node">Thêm node</string>
+    <string name="empty_history_title">Chưa có tệp AssetBundle nào</string>
+    <string name="empty_history_body">Chọn tệp .bundle / .unity3d / .ab từ thiết bị hoặc tạo tệp UnityFS mẫu để thử giải mã và chỉnh sửa ngay.</string>
+    <string name="empty_inspector_title">Chưa mở AssetBundle</string>
+    <string name="empty_inspector_body">Mở một tệp từ Kho hoặc tạo tệp UnityFS mẫu để xem cấu trúc header, giải nén khối LZ4 và chỉnh sửa từng node.</string>
+    <string name="cd_hero_banner">Minh họa khối dữ liệu AssetBundle đang giải mã</string>
+    <string name="cd_back">Quay lại</string>
+    <string name="cd_more_options">Tùy chọn khác</string>
+    <string name="cd_search">Tìm kiếm</string>
+    <string name="cd_clear_search">Xóa tìm kiếm</string>
+    <string name="cd_pin_bundle">Ghim tệp</string>
+    <string name="cd_unpin_bundle">Bỏ ghim tệp</string>
+</resources>
