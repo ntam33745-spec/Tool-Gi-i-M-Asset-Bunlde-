@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.rounded.FindReplace
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -123,21 +125,14 @@ fun NodeEditorScreen(
     val initialMode = remember(node.id) {
         when (node.contentType) {
             NodeContentType.JSON, NodeContentType.TEXT -> EditorMode.TEXT
-            NodeContentType.SERIALIZED -> EditorMode.STRINGS
+            NodeContentType.SERIALIZED, NodeContentType.IFIX -> EditorMode.STRINGS
             else -> EditorMode.HEX
         }
     }
 
     var mode by remember(node.id) { mutableStateOf(initialMode) }
-    var textDraft by remember(node.id, node.data) {
-        mutableStateOf(
-            if (UnityBundleParser.isMostlyPrintableUtf8(node.data)) {
-                node.data.decodeToString()
-            } else {
-                node.data.decodeToString()
-            }
-        )
-    }
+    val isBinaryNode = remember(node.id, node.data) { !UnityBundleParser.isMostlyPrintableUtf8(node.data) }
+    var textDraft by remember(node.id, node.data) { mutableStateOf(node.data.decodeToString()) }
     var hexWorkingBytes by remember(node.id, node.data) { mutableStateOf(node.data.copyOf()) }
     var hexDirty by remember(node.id, node.data) { mutableStateOf(false) }
 
@@ -318,6 +313,7 @@ fun NodeEditorScreen(
                         textDraft = it
                         jsonValidationMsg = null
                     },
+                    isBinaryWarning = isBinaryNode,
                     isJsonLike = node.contentType == NodeContentType.JSON || textDraft.trimStart().startsWith("{"),
                     validationMsg = jsonValidationMsg,
                     onFormatJson = {
@@ -345,6 +341,7 @@ fun NodeEditorScreen(
 
                 EditorMode.HEX -> HexEditorPane(
                     bytes = hexWorkingBytes,
+                    originalBytes = node.data,
                     bytesPerRow = hexBytesPerRow,
                     onUpdateByte = { index, newValue ->
                         val updated = hexWorkingBytes.copyOf()
@@ -406,6 +403,7 @@ fun NodeEditorScreen(
 private fun TextCodeEditorPane(
     text: String,
     onTextChange: (String) -> Unit,
+    isBinaryWarning: Boolean,
     isJsonLike: Boolean,
     validationMsg: String?,
     onFormatJson: () -> Unit,
@@ -417,6 +415,25 @@ private fun TextCodeEditorPane(
     var replaceQuery by remember { mutableStateOf("") }
 
     Column(modifier = modifier.fillMaxSize()) {
+        if (isBinaryWarning) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ext.warningContainer.copy(alpha = 0.7f))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = ext.warning, modifier = Modifier.size(18.dp))
+                Text(
+                    text = "Node nhị phân: lưu ở chế độ Văn bản có thể làm hỏng byte UTF-8. Hãy dùng \"Hàm / Chuỗi\" hoặc \"Hex\".",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
         // Mini Toolbar
         Row(
             modifier = Modifier
@@ -522,6 +539,7 @@ private fun TextCodeEditorPane(
                 ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 modifier = Modifier
+                    .defaultMinSize(minWidth = 320.dp, minHeight = 360.dp)
                     .fillMaxWidth()
                     .testTag("text_code_editor_input")
             )
@@ -692,6 +710,7 @@ private fun QuickStringPatcherPane(
 @Composable
 private fun HexEditorPane(
     bytes: ByteArray,
+    originalBytes: ByteArray,
     bytesPerRow: Int,
     onUpdateByte: (index: Int, newValue: Byte) -> Unit,
     modifier: Modifier = Modifier
@@ -793,24 +812,33 @@ private fun HexEditorPane(
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         for (i in baseOffset until rowEnd) {
                             val b = bytes[i].toInt() and 0xFF
+                            val changed = i < originalBytes.size && bytes[i] != originalBytes[i]
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
+                                    .clip(RoundedCornerShape(6.dp))
                                     .clickable { editingIndex = i }
                                     .background(
-                                        if (b == 0) MaterialTheme.colorScheme.surfaceContainerLowest
-                                        else MaterialTheme.colorScheme.surfaceContainerLow
+                                        when {
+                                            changed -> ext.warningContainer
+                                            b == 0 -> MaterialTheme.colorScheme.surfaceContainerLowest
+                                            else -> MaterialTheme.colorScheme.surfaceContainerLow
+                                        }
                                     )
-                                    .padding(horizontal = 4.dp, vertical = 5.dp),
+                                    .padding(horizontal = 6.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "%02X".format(b),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = JetBrainsMonoFamily,
-                                        fontSize = 11.sp
+                                        fontSize = 11.sp,
+                                        fontWeight = if (changed) FontWeight.Bold else FontWeight.Normal
                                     ),
-                                    color = if (b == 0) ext.textMuted else MaterialTheme.colorScheme.onSurface
+                                    color = when {
+                                        changed -> ext.warning
+                                        b == 0 -> ext.textMuted
+                                        else -> MaterialTheme.colorScheme.onSurface
+                                    }
                                 )
                             }
                         }

@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.engine.BundleNode
+import com.example.engine.ContainerKind
 import com.example.engine.ParsedBundle
 import com.example.engine.UnityBundleParser
 import com.example.ui.theme.JetBrainsMonoFamily
@@ -91,13 +92,23 @@ fun ExportDecodedBottomSheet(
                 overflow = TextOverflow.Ellipsis
             )
 
-            // 1. Clean decrypted uncompressed UnityFS bundle
+            // 1. Clean decrypted/repacked primary container export
+            val primaryTitle = when (bundle.containerKind) {
+                ContainerKind.ZIP -> "Đóng gói lại thành ZIP (.zip)"
+                ContainerKind.IFIX -> "Xuất bản vá IFix (.bytes)"
+                else -> "UnityFS đã giải mã (.bundle)"
+            }
+            val primarySubtitle = when (bundle.containerKind) {
+                ContainerKind.ZIP -> "Gồm ${bundle.nodes.size} tệp bên trong gói (bao gồm thay đổi đã sửa)."
+                ContainerKind.IFIX -> "Giữ nguyên cấu trúc nhị phân InjectFix & bảng độ dài chuỗi 7-bit."
+                else -> "Gỡ mã hóa & giải nén toàn bộ khối — mở dễ dàng trên UABEA / AssetStudio."
+            }
             ExportOptionRow(
                 icon = Icons.Rounded.LockOpen,
                 iconBg = ext.verifiedContainer,
                 iconTint = ext.verified,
-                title = "UnityFS đã giải mã (.bundle)",
-                subtitle = "Gỡ mã hóa & giải nén toàn bộ khối — mở dễ dàng trên UABEA / AssetStudio.",
+                title = primaryTitle,
+                subtitle = primarySubtitle,
                 onClick = onExportDecryptedUnityFs,
                 testTag = "export_decrypted_unityfs_button"
             )

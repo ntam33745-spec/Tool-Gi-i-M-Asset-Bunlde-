@@ -1,0 +1,442 @@
+=== HYPERLOCK — BÁO CÁO GIẢI MÃ ASSETBUNDLE ===
+Tệp: assetindexer
+SHA-256: b2f9b371fc51490874911d436a006d4407d780b93cb92f62571d7d45a7376fd2
+Entropy: 4,7804
+Mã hóa đã gỡ: Không mã hóa
+
+[HEADER UNITYFS]
+  formatVersion: 8
+  unityVersion: 5.x.x
+  engineVersion: 2018.4.12f1
+  compression: LZ4HC (flags=0x243)
+  blocks: 1
+  totalFileSize: 46720 B
+
+[SERIALIZED FILE]
+  version: 22
+  platform: Android (13)
+  unityVersion: 2018.4.12f1
+  metadataSize: 24849 B
+  fileSize: 46592 B
+  dataOffset: 24912 B
+  typeCount: 9
+  enableTypeTree: true
+
+[DANH SÁCH NODE (1)]
+  - CAB-5c944700d27cfde7fcdedefb5e98ad87 | UNITY | 46592 B | offset=0x000000
+
+[NỘI DUNG TRÍCH XUẤT (414)]
+  [PATH] 0x07D7C | Assets/Arts/AvatarAssets/NewFemale/RaceBase/BaseFemale.asset
+  [PATH] 0x07DE0 | Assets/Arts/AvatarAssets/NewFemale/RaceBase/BaseFemale_N.asset
+  [PATH] 0x07E44 | Assets/Arts/AvatarAssets/NewMale/RaceBase/BaseMale.asset
+  [PATH] 0x07EA4 | Assets/Arts/AvatarAssets/NewMale/RaceBase/BaseMale_N.asset
+  [PATH] 0x07F0C | Assets/Arts/AvatarAssets/NewFemale/RaceBase/BaseRecipe/FemaleBaseRecipe.asset
+  [PATH] 0x07F8C | Assets/Arts/AvatarAssets/NewFemale/RaceBase/BaseRecipe/FemaleBaseRecipe_max.asset
+  [PATH] 0x08014 | Assets/Arts/AvatarAssets/NewFemale/RaceBase/BaseRecipeNormal/FemaleBaseRecipe_max_N.asset
+  [PATH] 0x080A0 | Assets/Arts/AvatarAssets/NewFemale/RaceBase/BaseRecipeNormal/FemaleBaseRecipe_N.asset
+  [PATH] 0x08124 | Assets/Arts/AvatarAssets/NewMale/RaceBase/BaseRecipe/MaleBaseRecipe.asset
+  [PATH] 0x081A0 | Assets/Arts/AvatarAssets/NewMale/RaceBase/BaseRecipe/MaleBaseRecipe_max.asset
+  [PATH] 0x08220 | Assets/Arts/AvatarAssets/NewMale/RaceBase/BaseRecipeNormal/MaleBaseRecipe_max_N.asset
+  [PATH] 0x082A4 | Assets/Arts/AvatarAssets/NewMale/RaceBase/BaseRecipeNormal/MaleBaseRecipe_N.asset
+  [PATH] 0x093DC | avatar/assetindexer (x2)
+  [PATH] 0x09510 | assets/resources/avatar/assetindexer.prefab
+  [FN] 0x004C4 | m_ExecutionOrder
+  [FN] 0x004D5 | m_PropertiesHash
+  [FN] 0x004E6 | bytes[0]
+  [FN] 0x004EF | bytes[1]
+  [FN] 0x004F8 | bytes[2]
+  [FN] 0x00501 | bytes[3]
+  [FN] 0x0050A | bytes[4]
+  [FN] 0x00513 | bytes[5]
+  [FN] 0x0051C | bytes[6]
+  [FN] 0x00525 | bytes[7]
+  [FN] 0x0052E | bytes[8]
+  [FN] 0x00537 | bytes[9]
+  [FN] 0x00540 | bytes[10]
+  [FN] 0x0054A | bytes[11]
+  [FN] 0x00554 | bytes[12]
+  [FN] 0x0055E | bytes[13]
+  [FN] 0x00568 | bytes[14]
+  [FN] 0x00572 | bytes[15]
+  [FN] 0x0057C | m_ClassName
+  [FN] 0x00588 | m_Namespace
+  [FN] 0x00594 | m_AssemblyName
+  [FN] 0x02E96 | m_FileID (x8)
+  [FN] 0x02E9F | m_PathID (x8)
+  [FN] 0x02EA8 | meshName
+  [FN] 0x02EB1 | animatedBoneNames
+  [FN] 0x02EC3 | animatedBoneHashes
+  [FN] 0x02ED6 | UMAMeshData
+  [FN] 0x02EE2 | meshData
+  [FN] 0x02EEB | bindPoses
+  [FN] 0x02EF5 | e00
+  [FN] 0x02EF9 | e01
+  [FN] 0x02EFD | e02
+  [FN] 0x02F01 | e03
+  [FN] 0x02F05 | e10
+  [FN] 0x02F09 | e11
+  [FN] 0x02F0D | e12
+  [FN] 0x02F11 | e13
+  [FN] 0x02F15 | e20
+  [FN] 0x02F19 | e21
+  [FN] 0x02F1D | e22
+  [FN] 0x02F21 | e23
+  [FN] 0x02F25 | e30
+  [FN] 0x02F29 | e31
+  [FN] 0x02F2D | e32
+  [FN] 0x02F31 | e33
+  [FN] 0x02F35 | UMABoneWeight
+  [FN] 0x02F43 | boneWeights
+  [FN] 0x02F4F | boneIndex0
+  [FN] 0x02F5A | boneIndex1
+  [FN] 0x02F65 | boneIndex2
+  [FN] 0x02F70 | boneIndex3
+  [FN] 0x02F7B | weight0
+  [FN] 0x02F83 | weight1
+  [FN] 0x02F8B | weight2
+  [FN] 0x02F93 | weight3
+  [FN] 0x02F9B | BoneWeight
+  [FN] 0x02FA6 | unityBoneWeights
+  [FN] 0x02FB7 | m_Weight0
+  [FN] 0x02FC1 | m_Weight1
+  [FN] 0x02FCB | m_Weight2
+  [FN] 0x02FD5 | m_Weight3
+  [FN] 0x02FDF | m_BoneIndex0
+  [FN] 0x02FEC | m_BoneIndex1
+  [FN] 0x02FF9 | m_BoneIndex2
+  [FN] 0x03006 | m_BoneIndex3
+  [FN] 0x03013 | vertices
+  [FN] 0x03022 | tangents
+  [FN] 0x0302D | normals
+  [FN] 0x03035 | colors32
+  [FN] 0x0303E | rgba
+  [FN] 0x03046 | uv2
+  [FN] 0x0304A | uv3
+  [FN] 0x0304E | uv4
+  [FN] 0x03052 | UMABlendShape
+  [FN] 0x03060 | blendShapes
+  [FN] 0x0306C | shapeName
+  [FN] 0x03076 | UMABlendFrame
+  [FN] 0x03084 | frames
+  [FN] 0x0308B | frameWeight
+  [FN] 0x03097 | deltaVertices
+  [FN] 0x030A5 | deltaNormals
+  [FN] 0x030B2 | deltaTangents
+  [FN] 0x030C0 | SubMeshTriangles
+  [FN] 0x030D1 | submeshes
+  [FN] 0x030DB | triangles
+  [FN] 0x030E5 | trianglesList
+  [FN] 0x030F3 | UMATransform
+  [FN] 0x03100 | umaBones
+  [FN] 0x03109 | position
+  [FN] 0x03112 | rotation
+  [FN] 0x0311B | scale (x2)
+  [FN] 0x03121 | name
+  [FN] 0x03126 | hash
+  [FN] 0x0312B | parent
+  [FN] 0x03132 | umaBoneCount
+  [FN] 0x0313F | rootBoneHash
+  [FN] 0x0314C | boneNameHashes
+  [FN] 0x0315B | subMeshCount
+  [FN] 0x03168 | vertexCount
+  [FN] 0x03174 | RootBoneName
+  [FN] 0x03181 | optimized
+  [FN] 0x0318B | optimizeduv
+  [FN] 0x03197 | OptimizedBoneWeight
+  [FN] 0x031AB | optimizedBoneWeights
+  [FN] 0x031C0 | boneIndex
+  [FN] 0x031CA | weight01
+  [FN] 0x031D3 | weight23
+  [FN] 0x031DC | OptimizedBoneWeightV2
+  [FN] 0x031F2 | optimizedBoneWeightsV2
+  [FN] 0x03209 | weight
+  [FN] 0x03210 | optimizedTangents
+  [FN] 0x03222 | optimizedNormals
+  [FN] 0x03233 | optimizeduv2
+  [FN] 0x03240 | optimizedVertArray
+  [FN] 0x03253 | optimizedNormalArray
+  [FN] 0x03268 | optimizedUVArray
+  [FN] 0x03279 | optimizedBoneWeightArray
+  [FN] 0x03292 | SubMeshTrianglesNew
+  [FN] 0x032A6 | optimizedSubMeshArray
+  [FN] 0x032BC | trianglesArray
+  [FN] 0x032CB | optimizedCompressNormalArray
+  [FN] 0x032E8 | optimizedCompressTangentArray
+  [FN] 0x03306 | optimizedCompressTangentArrayW
+  [FN] 0x03325 | optimized3PBoneWeightArray
+  [FN] 0x03340 | extraBindPoses
+  [FN] 0x0334F | extraBoneNameHashes
+  [FN] 0x03363 | extraBones
+  [FN] 0x0336E | isMale
+  [FN] 0x03375 | slotGroup
+  [FN] 0x03984 | NoSaveObjectRefs
+  [FN] 0x03995 | IndexedTypeNames
+  [FN] 0x039A6 | AssetItem
+  [FN] 0x039B0 | Items
+  [FN] 0x039B6 | _QualifiedName
+  [FN] 0x039C5 | _TypeIndex
+  [FN] 0x039D0 | _Name
+  [FN] 0x039E4 | m_Item
+  [FN] 0x039EB | _Path
+  [FN] 0x03A05 | BaseMaleBone
+  [FN] 0x03A12 | BaseFemaleBone
+  [FN] 0x04326 | DisplayValue
+  [FN] 0x04333 | compatibleRaces
+  [FN] 0x04343 | wardrobeSlot
+  [FN] 0x04350 | Hides
+  [FN] 0x04356 | suppressWardrobeSlots
+  [FN] 0x0436C | beSuppressWardrobeSlots
+  [FN] 0x04384 | MiniPackRecipe
+  [FN] 0x04393 | recipeData
+  [FN] 0x0439E | race
+  [FN] 0x043A3 | MiniPackedSlotData
+  [FN] 0x043B6 | slots
+  [FN] 0x043C5 | copyIdx
+  [FN] 0x043CD | MiniPackedOverlayData
+  [FN] 0x043E3 | overlay
+  [FN] 0x043EB | flags
+  [FN] 0x043F1 | hasSharedVerts
+  [FN] 0x04645 | serializedChunk
+  [FN] 0x04F0F | baseRaceRecipe
+  [FN] 0x04F1E | baseOverlayLimitSizes
+  [FN] 0x04F34 | wardrobeSlots
+  [FN] 0x04F42 | overlayLimitSizes
+  [FN] 0x04F54 | backwardsCompatibleWith
+  [FN] 0x04F6C | RaceThumbnails
+  [FN] 0x04F7B | raceThumbnails
+  [FN] 0x04F98 | fullThumb
+  [FN] 0x04FA2 | faceThumb
+  [FN] 0x04FAC | WardrobeSlotThumb
+  [FN] 0x04FBE | wardrobeSlotThumbs
+  [FN] 0x04FD1 | thumbIsFor
+  [FN] 0x04FDC | thumb
+  [FN] 0x04FE2 | raceName
+  [FN] 0x04FFB | TPose
+  [FN] 0x05001 | umaTarget
+  [FN] 0x0500B | genericRootMotionTransformName
+  [FN] 0x0502A | raceHeight
+  [FN] 0x05035 | raceRadius
+  [FN] 0x05040 | raceMass
+  [FN] 0x057AC | AssetBundle
+  [FN] 0x057B8 | m_PreloadTable
+  [FN] 0x057D9 | m_Container
+  [FN] 0x057E5 | AssetInfo
+  [FN] 0x057EF | preloadIndex
+  [FN] 0x057FC | preloadSize
+  [FN] 0x05808 | asset
+  [FN] 0x0580E | m_MainAsset
+  [FN] 0x0581A | m_RuntimeCompatibility
+  [FN] 0x05831 | m_AssetBundleName
+  [FN] 0x05843 | m_Dependencies
+  [FN] 0x05852 | m_IsStreamedSceneAssetBundle
+  [FN] 0x0586F | m_ExplicitDataLayout
+  [FN] 0x05884 | m_PathFlags
+  [FN] 0x05890 | m_SceneHashes
+  [FN] 0x05AA1 | m_Component
+  [FN] 0x05AAD | ComponentPair
+  [FN] 0x05ABB | component
+  [FN] 0x05AD7 | m_Layer
+  [FN] 0x05ADF | m_Tag
+  [FN] 0x05AE5 | m_IsActive
+  [FN] 0x05E65 | m_LocalRotation
+  [FN] 0x05E7D | m_LocalPosition
+  [FN] 0x05E8D | m_LocalScale
+  [FN] 0x05E9A | m_Children
+  [FN] 0x05EA5 | m_Father
+  [FN] 0x05F00 | arn (x4)
+  [FN] 0x060E6 | qtPR
+  [FN] 0x06154 | RaceData (x2)
+  [FN] 0x06180 | UMA (x3)
+  [FN] 0x0619C | UMATextRecipe (x2)
+  [FN] 0x061F4 | UMAMeshAsset (x2)
+  [FN] 0x06244 | UMAAssetIndexer (x2)
+  [FN] 0x0629C | UmaTPose (x2)
+  [FN] 0x06300 | BaseBoneMale_Mesh
+  [FN] 0x06318 | BaseBoneMale
+  [FN] 0x06700 | A3o
+  [FN] 0x06F10 | bone_Head (x2)
+  [FN] 0x06F50 | bone_Right_Finger41
+  [FN] 0x06F98 | bone_Left_Finger42
+  [FN] 0x06FE0 | bone_Spine1 (x2)
+  [FN] 0x07020 | bone_RightArm (x2)
+  [FN] 0x07064 | bone_RightHand (x2)
+  [FN] 0x070E8 | bone_LeftToeU (x2)
+  [FN] 0x071B0 | bone_Spine (x2)
+  [FN] 0x071F0 | bone_Left_Finger22 (x2)
+  [FN] 0x07238 | bone_Right_Finger31
+  [FN] 0x07280 | bone_LeftClav (x2)
+  [FN] 0x072C4 | bone_Left_Finger32
+  [FN] 0x0730C | bone_Right_Finger21 (x2)
+  [FN] 0x07354 | bone_Left_Finger12 (x2)
+  [FN] 0x0739C | bone_Right_Finger01 (x2)
+  [FN] 0x073E4 | bone_Left_Spine_Backpack5 (x2)
+  [FN] 0x07430 | bone_LeftAnkle (x2)
+  [FN] 0x07474 | bone_LeftLegUpper (x2)
+  [FN] 0x074BC | bone_Left_Finger02 (x2)
+  [FN] 0x07504 | bone_Right_Finger11 (x2)
+  [FN] 0x0754C | bone_Hips_Dummy
+  [FN] 0x07590 | bone_RightAnkle (x2)
+  [FN] 0x075D4 | bone_RightClav (x2)
+  [FN] 0x07618 | bone_Neck (x2)
+  [FN] 0x07658 | bone_Left_Finger41
+  [FN] 0x076A0 | bone_Right_Finger42
+  [FN] 0x076E8 | bone_Right_Spine_Weapon (x2)
+  [FN] 0x07734 | bone_RightLegUpper (x2)
+  [FN] 0x0777C | bone_RightLeg (x2)
+  [FN] 0x077C0 | bone_Left_Finger31
+  [FN] 0x07808 | bone_Right_Finger22 (x2)
+  [FN] 0x07850 | bone_Left_Spine_Weapon (x2)
+  [FN] 0x0789C | bone_RightToe (x2)
+  [FN] 0x078AE | QFW (x2)
+  [FN] 0x078E0 | bone_RightForeArm (x2)
+  [FN] 0x07928 | bone_Hips (x2)
+  [FN] 0x07968 | bone_Left_Finger21 (x2)
+  [FN] 0x07992 | S1_
+  [FN] 0x079B0 | bone_Right_Finger32
+  [FN] 0x079F8 | bone_Right_Weapon (x2)
+  [FN] 0x07A40 | bone_LeftArm (x2)
+  [FN] 0x07A80 | bone_Left_Finger01 (x2)
+  [FN] 0x07A96 | MiF (x2)
+  [FN] 0x07AC8 | bone_Right_Finger12 (x2)
+  [FN] 0x07B10 | bone_Left_Finger11 (x2)
+  [FN] 0x07B26 | VpF (x3)
+  [FN] 0x07B2B | pgh
+  [FN] 0x07B38 | G8.
+  [FN] 0x07B58 | bone_LeftHand (x2)
+  [FN] 0x07B9C | bone_Right_Finger02 (x2)
+  [FN] 0x07BE4 | Bip01 (x2)
+  [FN] 0x07C46 | Vps
+  [FN] 0x07C52 | Mi2
+  [FN] 0x07CC4 | bone_Root (x2)
+  [FN] 0x07D60 | BaseFemale (x6)
+  [FN] 0x07DC4 | BaseFemale_N (x5)
+  [FN] 0x07E2C | BaseMale (x6)
+  [FN] 0x07E88 | BaseMale_N (x5)
+  [FN] 0x07EEC | FemaleBaseRecipe (x2)
+  [FN] 0x07F06 | qtM
+  [FN] 0x07F68 | FemaleBaseRecipe_max (x2)
+  [FN] 0x07FEC | FemaleBaseRecipe_max_N (x2)
+  [FN] 0x0807C | FemaleBaseRecipe_N (x2)
+  [FN] 0x08104 | MaleBaseRecipe (x2)
+  [FN] 0x0817C | MaleBaseRecipe_max (x2)
+  [FN] 0x081FC | MaleBaseRecipe_max_N (x2)
+  [FN] 0x08284 | MaleBaseRecipe_N (x2)
+  [FN] 0x08350 | None (x12)
+  [FN] 0x08374 | Base_male_Chest_1 (x2)
+  [FN] 0x08398 | Base_male_body_Overlay (x2)
+  [FN] 0x083B4 | Base_male_Chest (x2)
+  [FN] 0x083D4 | male_cos_top_new_max_Overlay
+  [FN] 0x083F4 | Base_male_Feet (x2)
+  [FN] 0x08414 | male_cos_shoe_new_max_Overlay
+  [FN] 0x08438 | Base_male_Head (x2)
+  [FN] 0x08458 | male_cos_no1_head_001_Overlay (x2)
+  [FN] 0x0847C | Base_male_Hair (x2)
+  [FN] 0x0849C | male_cos_no1_hair_001_Overlay (x2)
+  [FN] 0x084C0 | Base_male_Leg (x2)
+  [FN] 0x084E0 | male_cos_bottom_new_max_Overlay
+  [FN] 0x08504 | Base_male_Leg_1 (x2)
+  [FN] 0x08528 | Head_Hair_Base_Additive_Slotd (x8)
+  [FN] 0x08554 | Male_Hairroot_Sc_BrazilSoldier_Overlay (x4)
+  [FN] 0x085E4 | Base_male_Chest_N_1 (x2)
+  [FN] 0x08608 | Base_male_body_Overlay_N (x2)
+  [FN] 0x08624 | Base_male_Chest_N (x2)
+  [FN] 0x08648 | male_top_cos_new_Overlay_N
+  [FN] 0x08668 | Base_male_Feet_Nd (x2)
+  [FN] 0x08688 | male_shoe_cos_new_Ovrlay_N
+  [FN] 0x086A8 | Base_male_Hair_Nd (x2)
+  [FN] 0x086C8 | male_cos_no1_hair_001_Overlay_N (x2)
+  [FN] 0x086EC | Base_male_Head_Nd (x2)
+  [FN] 0x0870C | male_cos_no1_head_001_Overlay_N (x2)
+  [FN] 0x08730 | Base_male_Leg_N (x2)
+  [FN] 0x08750 | male_bottom_cos_new_Overlay_N
+  [FN] 0x08774 | Base_male_Leg_N_1 (x2)
+  [FN] 0x08860 | Base_female_Chest_N (x2)
+  [FN] 0x08884 | female_top_cos_new_Overlay_N
+  [FN] 0x088A4 | Base_female_Chest_N_1 (x2)
+  [FN] 0x088CC | female_body_Overlay_N (x2)
+  [FN] 0x088E8 | Base_female_Leg_N (x2)
+  [FN] 0x0890C | female_bottom_cos_new_Overlay_N
+  [FN] 0x08930 | Base_female_Leg_N_1 (x2)
+  [FN] 0x08958 | Base_lobby_Female_Head_Nd (x2)
+  [FN] 0x08980 | female_head001_Overlay_N (x2)
+  [FN] 0x0899C | Base_lobby_Female_Hair_Nd (x2)
+  [FN] 0x089C4 | female_hair_001_Overlay_N (x2)
+  [FN] 0x089E4 | Base_female_Feet_N (x2)
+  [FN] 0x08A08 | female_shoe_cos_new_Overlay_N
+  [FN] 0x08A58 | Female_Hairroot_Sc_Agent_Overlay (x4)
+  [FN] 0x08B10 | female_cos_top_new_max_Overlay_N
+  [FN] 0x08B9C | female_cos_bottom_new_max_Overlay_N
+  [FN] 0x08C9C | female_cos_shoe_new_max_Overlay_N
+  [FN] 0x08D38 | Base_Male_TPose
+  [FN] 0x08DBC | Hands (x4)
+  [FN] 0x08DC8 | Head (x4)
+  [FN] 0x08DD0 | Feet (x4)
+  [FN] 0x08DD8 | Legs (x4)
+  [FN] 0x08DE0 | Chest (x4)
+  [FN] 0x08DEC | Helmet (x4)
+  [FN] 0x08DF8 | BagPack (x4)
+  [FN] 0x08E04 | Vest (x4)
+  [FN] 0x08E0C | LegPack (x4)
+  [FN] 0x08E18 | ParachuteBag (x4)
+  [FN] 0x08E28 | Hair (x4)
+  [FN] 0x08E30 | Set (x4)
+  [FN] 0x08E38 | Face (x4)
+  [FN] 0x08E40 | HeadAdditive (x4)
+  [FN] 0x08F70 | male_top_cos_new_Overlay
+  [FN] 0x08FAC | male_shoe_cos_new_Ovrlay
+  [FN] 0x09070 | male_bottom_cos_new_Overlay
+  [FN] 0x095BC | AssetIndexer
+  [FN] 0x09638 | Base_Female_Haird (x2)
+  [FN] 0x09658 | female_hair_001_Overlay (x2)
+  [FN] 0x09674 | Base_Female_Head_ingame (x2)
+  [FN] 0x0969C | female_head001_Overlay (x2)
+  [FN] 0x096B8 | Base_female_Feetd (x2)
+  [FN] 0x096D8 | female_cos_shoe_new_max_Overlay
+  [FN] 0x096FC | Base_female_Leg (x2)
+  [FN] 0x0971C | female_cos_bottom_new_max_Overlay
+  [FN] 0x09744 | Base_female_Chest (x2)
+  [FN] 0x09768 | female_cos_top_new_max_Overlay
+  [FN] 0x0978C | Base_female_Chest_1 (x2)
+  [FN] 0x097B0 | female_body_Overlay (x2)
+  [FN] 0x097C8 | Base_female_Leg_1 (x2)
+  [FN] 0x099A0 | BaseBoneFemale_Mesh
+  [FN] 0x099B8 | BaseBoneFemale
+  [FN] 0x0A414 | V18
+  [FN] 0x0A666 | a2V
+  [FN] 0x0AB60 | NmP
+  [FN] 0x0AD90 | fVf
+  [FN] 0x0B1E4 | male_cos_top_new_max_Overlay_N
+  [FN] 0x0B228 | male_cos_shoe_new_max_Overlay_N
+  [FN] 0x0B2F4 | male_cos_bottom_new_max_Overlay_N
+  [FN] 0x0B4A4 | female_shoe_cos_new_Overlay
+  [FN] 0x0B4E4 | female_bottom_cos_new_Overlay
+  [FN] 0x0B52C | female_top_cos_new_Overlay
+  [STR] 0x039D6 | PPtr<$Object>
+  [STR] 0x039F1 | PPtr<$UMAMeshAsset>
+  [STR] 0x04EFA | PPtr<$UMARecipeBase>
+  [STR] 0x04F8A | PPtr<$Sprite>
+  [STR] 0x04FEB | PPtr<$UmaTPose>
+  [STR] 0x0505E | -OBIr
+  [STR] 0x060CB | &D2<dH
+  [STR] 0x06188 | Assembly-CSharp (x5)
+  [STR] 0x06439 | MJ?g (x2)
+  [STR] 0x0649C | eVe=
+  [STR] 0x067DB | =dVe
+  [STR] 0x069DB | =HVe
+  [STR] 0x070A8 | bone_LeftLeg;l- (x2)
+  [STR] 0x07128 | bone_Left_Weapon# (x2)
+  [STR] 0x0716C | bone_LeftForeArm: (x2)
+  [STR] 0x075BE | W?mm
+  [STR] 0x0793A | VxG{Z
+  [STR] 0x09BE4 | QUm?
+  [STR] 0x09F13 | ?sxs?W
+  [STR] 0x09F93 | ?nxs
+  [STR] 0x0A45D | Lw=r
+  [STR] 0x0A6B6 | O?Mt
+  [STR] 0x0A73F | 0XKM
+  [STR] 0x0A853 | 3NmP=
+  [STR] 0x0A908 | Bip01 L ForeTwist
+  [STR] 0x0A9DC | Bip01 R ForeTwist1
+  [STR] 0x0AAA8 | Bip01 R ForeTwist
+  [STR] 0x0AAF0 | Bip01 L ForeTwist1
+  [STR] 0x0AE6F | 2XKM

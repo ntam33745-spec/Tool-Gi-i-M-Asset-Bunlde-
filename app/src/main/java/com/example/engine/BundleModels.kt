@@ -26,7 +26,15 @@ enum class NodeContentType(val badge: String) {
     WEBP("WEBP"),
     AUDIO("AUDIO"),
     SERIALIZED("UNITY"),
+    IFIX("IFIX"),
     BINARY("BIN")
+}
+
+enum class ContainerKind(val label: String) {
+    UNITY_FS("UnityFS"),
+    ZIP("ZIP"),
+    IFIX("IFix"),
+    RAW("RAW")
 }
 
 data class UnityBundleHeader(
@@ -140,9 +148,13 @@ data class ParsedBundle(
     val statusNote: String? = null,
     val hasUnsavedChanges: Boolean = false,
     val trailingBytes: ByteArray = ByteArray(0),
-    val tilde3dInfo: Tilde3dFileInfo? = null
+    val tilde3dInfo: Tilde3dFileInfo? = null,
+    val containerKind: ContainerKind = if (isValidUnityFs) ContainerKind.UNITY_FS else ContainerKind.RAW,
+    val ifixInfo: IfixPatchInfo? = null
 ) {
     val totalNodeBytes: Long get() = nodes.sumOf { it.size.toLong() }
+    val isRecognizedFormat: Boolean
+        get() = isValidUnityFs || containerKind == ContainerKind.IFIX || containerKind == ContainerKind.ZIP
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -156,7 +168,9 @@ data class ParsedBundle(
             isValidUnityFs == other.isValidUnityFs &&
             hasUnsavedChanges == other.hasUnsavedChanges &&
             trailingBytes.contentEquals(other.trailingBytes) &&
-            tilde3dInfo == other.tilde3dInfo
+            tilde3dInfo == other.tilde3dInfo &&
+            containerKind == other.containerKind &&
+            ifixInfo == other.ifixInfo
     }
 
     override fun hashCode(): Int {
@@ -167,6 +181,8 @@ data class ParsedBundle(
         result = 31 * result + hasUnsavedChanges.hashCode()
         result = 31 * result + trailingBytes.contentHashCode()
         result = 31 * result + (tilde3dInfo?.hashCode() ?: 0)
+        result = 31 * result + containerKind.hashCode()
+        result = 31 * result + (ifixInfo?.hashCode() ?: 0)
         return result
     }
 }

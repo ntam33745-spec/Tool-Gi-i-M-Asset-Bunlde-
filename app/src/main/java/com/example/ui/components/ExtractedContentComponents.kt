@@ -17,10 +17,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -177,11 +183,13 @@ fun EditExtractedEntryDialog(
 
     val origLen = entry.value.toByteArray(Charsets.UTF_8).size
     val newLen = replacement.toByteArray(Charsets.UTF_8).size
+    val context = LocalContext.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -192,8 +200,24 @@ fun EditExtractedEntryDialog(
                 )
                 Text(
                     text = "0x%05X".format(entry.offset),
-                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFamily)
+                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFamily),
+                    modifier = Modifier.weight(1f)
                 )
+                IconButton(
+                    onClick = {
+                        val cm = context.getSystemService(ClipboardManager::class.java)
+                        cm?.setPrimaryClip(ClipData.newPlainText("HyperLock", entry.value))
+                        Toast.makeText(context, "Đã sao chép giá trị", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.testTag("copy_symbol_value_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ContentCopy,
+                        contentDescription = "Sao chép giá trị",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         },
         text = {

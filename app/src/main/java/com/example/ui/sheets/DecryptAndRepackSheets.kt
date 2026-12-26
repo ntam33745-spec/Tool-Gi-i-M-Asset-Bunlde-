@@ -19,13 +19,17 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -62,7 +66,9 @@ fun DecryptBottomSheet(
     onDismiss: () -> Unit,
     onRunAutoScan: () -> Unit,
     onApplyCipher: (CipherConfig) -> Unit,
-    onApplyProfile: (KeyProfileEntity) -> Unit
+    onApplyProfile: (KeyProfileEntity) -> Unit,
+    onSaveProfile: (name: String, config: CipherConfig, note: String) -> Unit,
+    onDeleteProfile: (Long) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val ext = LocalHyperLockColors.current
@@ -71,6 +77,16 @@ fun DecryptBottomSheet(
     var key by remember { mutableStateOf("") }
     var ivHex by remember { mutableStateOf("") }
     var skipStr by remember { mutableStateOf("0") }
+    var showSaveProfileDialog by remember { mutableStateOf(false) }
+
+    val buildConfig = {
+        CipherConfig(
+            mode = mode,
+            key = key,
+            ivHex = ivHex,
+            headerSkipBytes = skipStr.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        )
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -157,11 +173,30 @@ fun DecryptBottomSheet(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         savedProfiles.forEach { profile ->
-                            OutlinedButton(
-                                onClick = { onApplyProfile(profile) },
-                                modifier = Modifier.height(48.dp)
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(profile.profileName, maxLines = 1)
+                                TextButton(
+                                    onClick = { onApplyProfile(profile) },
+                                    modifier = Modifier.height(48.dp)
+                                ) {
+                                    Text(profile.profileName, maxLines = 1)
+                                }
+                                IconButton(
+                                    onClick = { onDeleteProfile(profile.id) },
+                                    modifier = Modifier.testTag("delete_saved_profile_${profile.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = "Xóa hồ sơ khóa",
+                                        tint = ext.textMuted,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -224,29 +259,82 @@ fun DecryptBottomSheet(
                 )
             }
 
-            Button(
-                onClick = {
-                    onApplyCipher(
-                        CipherConfig(
-                            mode = mode,
-                            key = key,
-                            ivHex = ivHex,
-                            headerSkipBytes = skipStr.toIntOrNull()?.coerceAtLeast(0) ?: 0
-                        )
-                    )
-                },
-                enabled = mode == CipherMode.HEADER_SKIP || key.isNotBlank(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Rounded.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Áp dụng & Mở cấu trúc UnityFS")
+                Button(
+                    onClick = { onApplyCipher(buildConfig()) },
+                    enabled = mode == CipherMode.HEADER_SKIP || key.isNotBlank(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                        .testTag("apply_manual_cipher_button")
+                ) {
+                    Icon(Icons.Rounded.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Áp dụng & Mở UnityFS", maxLines = 1)
+                }
+
+                OutlinedButton(
+                    onClick = { showSaveProfileDialog = true },
+                    enabled = mode == CipherMode.HEADER_SKIP || key.isNotBlank(),
+                    modifier = Modifier
+                        .height(50.dp)
+                        .testTag("sheet_save_key_profile_button")
+                ) {
+                    Icon(Icons.Rounded.BookmarkAdd, contentDescription = "Lưu hồ sơ khóa", modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Lưu", maxLines = 1)
+                }
             }
 
             Spacer(Modifier.height(12.dp))
         }
+    }
+
+    if (showSaveProfileDialog) {
+        var profileName by remember { mutableStateOf("") }
+        var profileNote by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showSaveProfileDialog = false },
+            title = { Text("Lưu hồ sơ khóa") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = profileName,
+                        onValueChange = { profileName = it },
+                        label = { Text("Tên hồ sơ (VD: XOR 0x5A)") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("save_profile_name_input")
+                    )
+                    OutlinedTextField(
+                        value = profileNote,
+                        onValueChange = { profileNote = it },
+                        label = { Text("Ghi chú (tùy chọn)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onSaveProfile(profileName, buildConfig(), profileNote)
+                        showSaveProfileDialog = false
+                    },
+                    enabled = profileName.isNotBlank(),
+                    modifier = Modifier.testTag("confirm_save_profile_button")
+                ) {
+                    Text("Lưu")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveProfileDialog = false }) { Text("Hủy") }
+            }
+        )
     }
 }
 

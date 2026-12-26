@@ -17,7 +17,10 @@ import com.example.engine.CipherConfig
 import com.example.engine.CipherEngine
 import com.example.engine.CipherMode
 import com.example.engine.CompressionType
+import com.example.engine.ContainerKind
 import com.example.engine.ExtractedEntry
+import com.example.engine.IfixCodec
+import com.example.engine.IfixPatchParser
 import com.example.engine.NodeContentType
 import com.example.engine.ParsedBundle
 import com.example.engine.ScanCandidate
@@ -59,6 +62,7 @@ data class HyperLockUiState(
     val currentSampleMode: Boolean = false,
     val currentSampleEncrypted: Boolean = false,
     val editingNodeId: String? = null,
+    val ifixEditorNodeId: String? = null,
     val extractedEntries: List<ExtractedEntry> = emptyList(),
     val serializedInfo: SerializedFileInfo? = null,
     val isExtracting: Boolean = false,
@@ -98,11 +102,71 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun openNodeEditor(nodeId: String) {
-        _uiState.update { it.copy(editingNodeId = nodeId) }
+        _uiState.update { it.copy(editingNodeId = nodeId, ifixEditorNodeId = null) }
     }
 
     fun closeNodeEditor() {
         _uiState.update { it.copy(editingNodeId = null) }
+    }
+
+    fun openIfixEditor(nodeId: String? = null) {
+        val bundle = _uiState.value.currentBundle ?: return
+        val target = nodeId?.let { id -> bundle.nodes.find { it.id == id } }
+            ?: bundle.nodes.firstOrNull { it.contentType == NodeContentType.IFIX }
+            ?: return
+        _uiState.update { it.copy(ifixEditorNodeId = target.id, editingNodeId = null) }
+    }
+
+    fun closeIfixEditor() {
+        _uiState.update { it.copy(ifixEditorNodeId = null) }
+    }
+
+    fun createNewIfixTemplate() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, busyMessage = "Đang tạo tệp IFix mẫu...") }
+            try {
+                val bytes = withContext(Dispatchers.Default) {
+                    IfixCodec.encode(IfixCodec.createTemplateDocument())
+                }
+                val parsed = withContext(Dispatchers.Default) {
+                    UnityBundleParser.parse("Assembly-CSharp-patch.bytes", null, bytes)
+                }
+                val extracted = withContext(Dispatchers.Default) {
+                    UnityBundleParser.extractAllEntries(
+                        bundle = parsed,
+                        deduplicate = _uiState.value.deduplicateExtracted,
+                        strictFilter = _uiState.value.strictFilterExtracted
+                    )
+                }
+                repository.recordBundle(parsed, isSample = false, sampleEncrypted = false)
+                _uiState.update {
+                    it.copy(
+                        currentBundle = parsed,
+                        originalFileBytes = bytes,
+                        currentSampleMode = false,
+                        currentSampleEncrypted = false,
+                        extractedEntries = extracted,
+                        serializedInfo = null,
+                        isExtracting = false,
+                        scanCandidates = emptyList(),
+                        editingNodeId = null,
+                        ifixEditorNodeId = parsed.nodes.firstOrNull()?.id,
+                        isBusy = false,
+                        busyMessage = null,
+                        showDecryptSheet = false,
+                        snackbarMessage = "Đã tạo tệp IFix mẫu — sẵn sàng chỉnh sửa đầy đủ"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        busyMessage = null,
+                        snackbarMessage = "Lỗi tạo IFix: ${e.message}"
+                    )
+                }
+            }
+        }
     }
 
     fun closeCurrentBundle() {
@@ -113,6 +177,7 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
                 extractedEntries = emptyList(),
                 serializedInfo = null,
                 editingNodeId = null,
+                ifixEditorNodeId = null,
                 scanCandidates = emptyList(),
                 showDecryptSheet = false,
                 showRepackSheet = false
@@ -163,7 +228,7 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
                 val parsed = withContext(Dispatchers.Default) {
                     UnityBundleParser.parse(fileName, uri.toString(), bytes)
                 }
-                val candidates = if (autoScanEnabled && !parsed.isValidUnityFs) {
+                val candidates = if (autoScanEnabled && !parsed.isRecognizedFormat) {
                     withContext(Dispatchers.Default) { CipherEngine.autoScan(bytes) }
                 } else emptyList()
 
@@ -181,6 +246,21 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
 
                 repository.recordBundle(parsed, isSample = false, sampleEncrypted = false)
 
+                val openMsg = when {
+                    parsed.isValidUnityFs -> "Giải mã xong ${parsed.fileName} — trích xuất ${extracted.size} mục"
+                    parsed.containerKind == ContainerKind.IFIX -> {
+                        val fixCount = parsed.ifixInfo?.fixMethods?.size ?: 0
+                        val mCount = parsed.ifixInfo?.vmMethodCount ?: 0
+                        "Đã đọc IFix ${parsed.fileName} — $fixCount hàm vá, $mCount VM method"
+                    }
+                    parsed.containerKind == ContainerKind.ZIP -> {
+                        val ifixNote = parsed.ifixInfo?.let { " (IFix: ${it.fixMethods.size} hàm vá)" } ?: ""
+                        "Đã mở gói ZIP (${parsed.nodes.size} tệp)$ifixNote"
+                    }
+                    candidates.isNotEmpty() -> "Phát hiện ${candidates.size} gợi ý giải mã tự động!"
+                    else -> "Đã mở ở chế độ nhị phân / cần giải mã"
+                }
+
                 _uiState.update {
                     it.copy(
                         currentBundle = parsed,
@@ -195,14 +275,8 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
                         editingNodeId = null,
                         isBusy = false,
                         busyMessage = null,
-                        showDecryptSheet = !parsed.isValidUnityFs && candidates.isNotEmpty(),
-                        snackbarMessage = if (parsed.isValidUnityFs) {
-                            "Giải mã xong ${parsed.fileName} — trích xuất ${extracted.size} mục"
-                        } else if (candidates.isNotEmpty()) {
-                            "Phát hiện ${candidates.size} gợi ý giải mã tự động!"
-                        } else {
-                            "Đã mở ở chế độ nhị phân / cần giải mã"
-                        }
+                        showDecryptSheet = !parsed.isRecognizedFormat && candidates.isNotEmpty(),
+                        snackbarMessage = openMsg
                     )
                 }
             } catch (e: Exception) {
@@ -358,11 +432,11 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
                         isBusy = false,
                         busyMessage = null,
                         activeTab = AppTab.INSPECTOR,
-                        showDecryptSheet = if (closeSheet && parsed.isValidUnityFs) false else it.showDecryptSheet,
-                        snackbarMessage = if (parsed.isValidUnityFs) {
-                            "Giải mã thành công! Trích xuất ${extracted.size} mục từ ${parsed.nodes.size} node."
+                        showDecryptSheet = if (closeSheet && parsed.isRecognizedFormat) false else it.showDecryptSheet,
+                        snackbarMessage = if (parsed.isRecognizedFormat) {
+                            "Giải mã thành công (${parsed.containerKind.label})! Trích xuất ${extracted.size} mục từ ${parsed.nodes.size} node."
                         } else {
-                            "Đã áp dụng ${config.summary()}, nhưng chưa thấy chữ ký UnityFS."
+                            "Đã áp dụng ${config.summary()}, nhưng chưa thấy chữ ký UnityFS / IFix / ZIP."
                         }
                     )
                 }
@@ -427,8 +501,14 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
                     )
                 } else node
             }
+            val updatedIfixInfo = updatedNodes.firstOrNull { it.contentType == NodeContentType.IFIX }
+                ?.let { IfixPatchParser.parse(it.data) }
             state.copy(
-                currentBundle = bundle.copy(nodes = updatedNodes, hasUnsavedChanges = true),
+                currentBundle = bundle.copy(
+                    nodes = updatedNodes,
+                    hasUnsavedChanges = true,
+                    ifixInfo = updatedIfixInfo
+                ),
                 snackbarMessage = message
             )
         }
@@ -445,6 +525,27 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
     ) {
         val bundle = _uiState.value.currentBundle ?: return
         val node = bundle.nodes.find { it.id == nodeId } ?: return
+        if (node.contentType == NodeContentType.IFIX) {
+            val (updatedIfix, count) = IfixPatchParser.patchInternStrings(
+                bytes = node.data,
+                original = originalText,
+                replacement = replacementText,
+                targetContentOffset = targetOffset,
+                replaceAll = replaceAll
+            )
+            if (count > 0) {
+                updateNodeData(
+                    nodeId = nodeId,
+                    newBytes = updatedIfix,
+                    message = "Đã sửa $count chuỗi IFix (đã cập nhật độ dài 7-bit)"
+                )
+                return
+            }
+            if (originalText.startsWith("FIX: ")) {
+                _uiState.update { it.copy(snackbarMessage = "Mục FIX là metadata hook — chỉ sửa được chuỗi trong bảng internStrings.") }
+                return
+            }
+        }
         if (replaceAll) {
             val (newData, count) = UnityBundleParser.patchAllOccurrences(
                 data = node.data,
@@ -593,6 +694,7 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
                 snackbarMessage = "Đã đổi tên thành $trimmed"
             )
         }
+        refreshExtractedEntries()
     }
 
     fun addNewNode(path: String, initialText: String) {
@@ -619,14 +721,17 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
                 snackbarMessage = "Đã thêm node $trimmed"
             )
         }
+        refreshExtractedEntries()
     }
 
     fun deleteNode(nodeId: String) {
+        var deleted = false
         _uiState.update { state ->
             val bundle = state.currentBundle ?: return@update state
             if (bundle.nodes.size <= 1) {
                 return@update state.copy(snackbarMessage = "Bundle phải còn ít nhất 1 node.")
             }
+            deleted = true
             state.copy(
                 currentBundle = bundle.copy(
                     nodes = bundle.nodes.filterNot { it.id == nodeId },
@@ -636,6 +741,7 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
                 snackbarMessage = "Đã xóa node khỏi bundle"
             )
         }
+        if (deleted) refreshExtractedEntries()
     }
 
     fun replaceNodeFromUri(nodeId: String, uri: Uri) {
@@ -659,35 +765,59 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
         pendingExportSuccessMsg = "Đã xuất ${node.displayName} (${UnityBundleParser.formatBytes(node.size.toLong())})"
     }
 
+    fun prepareRawBytesExport(bytes: ByteArray, fileName: String) {
+        pendingExportBytes = bytes
+        pendingExportSuccessMsg = "Đã xuất $fileName (${UnityBundleParser.formatBytes(bytes.size.toLong())})"
+    }
+
     fun prepareDecryptedUnityFsExport(onReady: (suggestedFileName: String, mimeType: String) -> Unit) {
         val bundle = _uiState.value.currentBundle ?: return
         val targetVersion = bundle.header?.formatVersion?.coerceIn(6, 8) ?: 7
         val needsPadding = bundle.header?.needsPaddingAtStart ?: false
         val trailing = bundle.trailingBytes
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, busyMessage = "Đang xuất tệp UnityFS đã giải mã...") }
+            _uiState.update {
+                it.copy(
+                    isBusy = true,
+                    busyMessage = when (bundle.containerKind) {
+                        ContainerKind.ZIP -> "Đang đóng gói lại tệp ZIP..."
+                        ContainerKind.IFIX -> "Đang xuất bản vá IFix (.bytes)..."
+                        else -> "Đang xuất tệp UnityFS đã giải mã..."
+                    }
+                )
+            }
             try {
                 val outBytes = withContext(Dispatchers.Default) {
-                    if (bundle.isValidUnityFs || bundle.nodes.size > 1) {
-                        UnityBundleWriter.buildUnityFs(
-                            nodes = bundle.nodes,
-                            unityVersion = bundle.header?.unityVersion ?: "5.x.x",
-                            engineVersion = bundle.header?.engineVersion ?: "2022.3.20f1",
-                            compression = CompressionType.NONE,
-                            wrapCipher = CipherConfig(),
-                            formatVersion = targetVersion,
-                            needsPaddingAtStart = needsPadding,
-                            trailingBytes = trailing
-                        )
-                    } else {
-                        bundle.nodes.firstOrNull()?.data ?: bundle.rawBytes
+                    when (bundle.containerKind) {
+                        ContainerKind.ZIP -> IfixPatchParser.buildZipArchive(bundle.nodes, compress = true)
+                        ContainerKind.IFIX -> bundle.nodes.firstOrNull()?.data ?: bundle.rawBytes
+                        else -> {
+                            if (bundle.isValidUnityFs || bundle.nodes.size > 1) {
+                                UnityBundleWriter.buildUnityFs(
+                                    nodes = bundle.nodes,
+                                    unityVersion = bundle.header?.unityVersion ?: "5.x.x",
+                                    engineVersion = bundle.header?.engineVersion ?: "2022.3.20f1",
+                                    compression = CompressionType.NONE,
+                                    wrapCipher = CipherConfig(),
+                                    formatVersion = targetVersion,
+                                    needsPaddingAtStart = needsPadding,
+                                    trailingBytes = trailing
+                                )
+                            } else {
+                                bundle.nodes.firstOrNull()?.data ?: bundle.rawBytes
+                            }
+                        }
                     }
                 }
                 pendingExportBytes = outBytes
                 pendingExportSuccessMsg = "Đã xuất bản giải mã (${UnityBundleParser.formatBytes(outBytes.size.toLong())})"
                 val baseName = bundle.tilde3dInfo?.logicalName
                     ?: bundle.fileName.substringBeforeLast('.').ifBlank { "assetbundle" }
-                val suggested = "${baseName}_decrypted.bundle"
+                val suggested = when (bundle.containerKind) {
+                    ContainerKind.ZIP -> "${baseName}_edited.zip"
+                    ContainerKind.IFIX -> "${baseName}_edited.bytes"
+                    else -> "${baseName}_decrypted.bundle"
+                }
                 _uiState.update { it.copy(isBusy = false, busyMessage = null) }
                 onReady(suggested, "application/octet-stream")
             } catch (e: Exception) {
@@ -818,6 +948,23 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
             sb.appendLine()
         }
 
+        bundle.ifixInfo?.let { ifix ->
+            sb.appendLine("[IFIX PATCH (INJECTFIX)]")
+            sb.appendLine("  magic: ${ifix.magicHex}")
+            sb.appendLine("  bridge: ${ifix.interfaceBridgeType}")
+            sb.appendLine("  wrappers: ${ifix.wrappersManagerType}")
+            sb.appendLine("  externTypes: ${ifix.externTypes.size}")
+            sb.appendLine("  vmMethods: ${ifix.vmMethodCount} (${ifix.totalInstructionCount} instr)")
+            sb.appendLine("  externMethods: ${ifix.externMethods.size}")
+            sb.appendLine("  internStrings: ${ifix.internStringCount} (base64Blobs=${ifix.embeddedBase64Count})")
+            sb.appendLine("  fields: ${ifix.fieldCount} (new=${ifix.newFieldCount})")
+            sb.appendLine("  fixMethods (${ifix.fixMethods.size}):")
+            ifix.fixMethods.forEach { fm ->
+                sb.appendLine("    - ${fm.displaySignature} -> VM#${fm.vmMethodId}")
+            }
+            sb.appendLine()
+        }
+
         sb.appendLine("[DANH SÁCH NODE (${bundle.nodes.size})]")
         for (node in bundle.nodes) {
             sb.appendLine("  - ${node.path} | ${node.contentType.badge} | ${node.size} B | offset=0x%06X".format(node.originalOffset))
@@ -885,6 +1032,36 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
             )
         }
 
+        root.put("containerKind", bundle.containerKind.name)
+        bundle.ifixInfo?.let { ifix ->
+            val fixArr = JSONArray()
+            ifix.fixMethods.forEach { fm ->
+                fixArr.put(
+                    JSONObject()
+                        .put("declaringType", fm.declaringType)
+                        .put("methodName", fm.methodName)
+                        .put("vmMethodId", fm.vmMethodId)
+                        .put("isGeneric", fm.isGeneric)
+                )
+            }
+            root.put(
+                "ifix",
+                JSONObject()
+                    .put("magic", ifix.magicHex)
+                    .put("bridgeType", ifix.interfaceBridgeType)
+                    .put("wrappersManager", ifix.wrappersManagerType)
+                    .put("externTypeCount", ifix.externTypes.size)
+                    .put("vmMethodCount", ifix.vmMethodCount)
+                    .put("instructionCount", ifix.totalInstructionCount)
+                    .put("externMethodCount", ifix.externMethods.size)
+                    .put("internStringCount", ifix.internStringCount)
+                    .put("embeddedBase64Count", ifix.embeddedBase64Count)
+                    .put("fieldCount", ifix.fieldCount)
+                    .put("newFieldCount", ifix.newFieldCount)
+                    .put("fixMethods", fixArr)
+            )
+        }
+
         val nodesArr = JSONArray()
         bundle.nodes.forEach { n ->
             nodesArr.put(
@@ -923,40 +1100,67 @@ class HyperLockViewModel(application: Application) : AndroidViewModel(applicatio
         val needsPadding = bundle.header?.needsPaddingAtStart ?: false
         val trailing = bundle.trailingBytes
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, busyMessage = "Đang đóng gói UnityFS v$targetVersion...") }
+            _uiState.update {
+                it.copy(
+                    isBusy = true,
+                    busyMessage = when (bundle.containerKind) {
+                        ContainerKind.ZIP -> "Đang đóng gói lại ZIP..."
+                        ContainerKind.IFIX -> "Đang đóng gói lại IFix..."
+                        else -> "Đang đóng gói UnityFS v$targetVersion..."
+                    }
+                )
+            }
             try {
                 val outBytes = withContext(Dispatchers.Default) {
-                    if (bundle.isValidUnityFs || bundle.nodes.size > 1) {
-                        UnityBundleWriter.buildUnityFs(
-                            nodes = bundle.nodes,
-                            unityVersion = bundle.header?.unityVersion ?: "5.x.x",
-                            engineVersion = bundle.header?.engineVersion ?: "2022.3.20f1",
-                            compression = compression,
-                            wrapCipher = wrapCipher,
-                            formatVersion = targetVersion,
-                            needsPaddingAtStart = needsPadding,
-                            trailingBytes = trailing
+                    val payload = when (bundle.containerKind) {
+                        ContainerKind.ZIP -> IfixPatchParser.buildZipArchive(
+                            bundle.nodes,
+                            compress = compression != CompressionType.NONE
                         )
-                    } else {
-                        val raw = bundle.nodes.firstOrNull()?.data ?: bundle.rawBytes
-                        if (wrapCipher.mode != CipherMode.NONE) {
-                            CipherEngine.encrypt(raw, wrapCipher)
-                        } else raw
+                        ContainerKind.IFIX -> bundle.nodes.firstOrNull()?.data ?: bundle.rawBytes
+                        else -> {
+                            if (bundle.isValidUnityFs || bundle.nodes.size > 1) {
+                                return@withContext UnityBundleWriter.buildUnityFs(
+                                    nodes = bundle.nodes,
+                                    unityVersion = bundle.header?.unityVersion ?: "5.x.x",
+                                    engineVersion = bundle.header?.engineVersion ?: "2022.3.20f1",
+                                    compression = compression,
+                                    wrapCipher = wrapCipher,
+                                    formatVersion = targetVersion,
+                                    needsPaddingAtStart = needsPadding,
+                                    trailingBytes = trailing
+                                )
+                            }
+                            bundle.nodes.firstOrNull()?.data ?: bundle.rawBytes
+                        }
                     }
+                    if (wrapCipher.mode != CipherMode.NONE) {
+                        CipherEngine.encrypt(payload, wrapCipher)
+                    } else payload
                 }
                 pendingExportBytes = outBytes
                 val ratio = if (bundle.totalNodeBytes > 0) {
                     ((outBytes.size.toDouble() / bundle.totalNodeBytes) * 100).toInt()
                 } else 100
                 val lockLabel = if (wrapCipher.mode != CipherMode.NONE) " + ${wrapCipher.mode.shortLabel}" else ""
-                pendingExportSuccessMsg = "Đã lưu v$targetVersion (${UnityBundleParser.formatBytes(outBytes.size.toLong())}, $ratio%${lockLabel})"
+                val kindLabel = when (bundle.containerKind) {
+                    ContainerKind.ZIP -> "ZIP"
+                    ContainerKind.IFIX -> "IFix"
+                    else -> "v$targetVersion"
+                }
+                pendingExportSuccessMsg = "Đã lưu $kindLabel (${UnityBundleParser.formatBytes(outBytes.size.toLong())}, $ratio%${lockLabel})"
 
                 val t3d = bundle.tilde3dInfo
                 val suggested = if (t3d != null && bundle.fileName.endsWith("~3D", ignoreCase = true)) {
                     "${t3d.logicalName}_edited.${t3d.encodedHash}"
                 } else {
                     val baseName = bundle.fileName.substringBeforeLast('.')
-                    val ext = if (bundle.fileName.contains('.')) bundle.fileName.substringAfterLast('.') else "bundle"
+                    val defaultExt = when (bundle.containerKind) {
+                        ContainerKind.ZIP -> "zip"
+                        ContainerKind.IFIX -> "bytes"
+                        else -> "bundle"
+                    }
+                    val ext = if (bundle.fileName.contains('.')) bundle.fileName.substringAfterLast('.') else defaultExt
                     "${baseName}_edited.$ext"
                 }
 

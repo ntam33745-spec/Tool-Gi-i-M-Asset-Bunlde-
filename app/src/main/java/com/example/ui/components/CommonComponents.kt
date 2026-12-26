@@ -130,6 +130,11 @@ fun NodeTypeAvatar(
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
             MaterialTheme.colorScheme.primary
         )
+        NodeContentType.IFIX -> Triple(
+            Icons.Rounded.Code,
+            ext.verifiedContainer,
+            ext.verified
+        )
         NodeContentType.BINARY -> Triple(
             Icons.Rounded.Memory,
             MaterialTheme.colorScheme.surfaceContainerHighest,

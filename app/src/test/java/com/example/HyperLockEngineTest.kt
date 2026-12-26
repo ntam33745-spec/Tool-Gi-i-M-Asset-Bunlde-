@@ -198,4 +198,303 @@ class HyperLockEngineTest {
         assertEquals(sample.nodes.size, reparsed.nodes.size)
         assertArrayEquals(sample.nodes.first().data, reparsed.nodes.first().data)
     }
+
+    @Test
+    fun extractEntries_adjustsOffsetForLeadingWhitespace() {
+        val raw = byteArrayOf(0x00, 0x01) + "   getDamageValue\u0000".toByteArray(Charsets.UTF_8)
+        val node = com.example.engine.BundleNode(
+            id = "n1",
+            path = "test.bin",
+            originalOffset = 0L,
+            flags = 0,
+            data = raw,
+            contentType = com.example.engine.NodeContentType.BINARY
+        )
+        val dedup = UnityBundleParser.extractEntries(node, deduplicate = true, strictFilter = true)
+        assertEquals(1, dedup.size)
+        assertEquals("getDamageValue", dedup[0].value)
+        assertEquals(5, dedup[0].offset)
+
+        val nonDedup = UnityBundleParser.extractEntries(node, deduplicate = false, strictFilter = true)
+        assertEquals(1, nonDedup.size)
+        assertEquals("getDamageValue", nonDedup[0].value)
+        assertEquals(5, nonDedup[0].offset)
+    }
+
+    @Test
+    fun ifixPatch_parseAndLengthSafeStringPatch_roundTrip() {
+        val ifixBytes = buildMinimalIfixPatch(
+            bridge = "IFix.ILFixInterfaceBridge, Assembly-CSharp, Version=1.0.0.0",
+            externType = "Game.Player, Assembly-CSharp, Version=1.0.0.0",
+            internStr = "Hello",
+            fixMethodName = "OnGUI"
+        )
+        val parsed = UnityBundleParser.parse("Assembly-CSharp-patch.bytes", null, ifixBytes)
+        assertEquals(com.example.engine.ContainerKind.IFIX, parsed.containerKind)
+        assertTrue(parsed.isRecognizedFormat)
+        assertEquals(false, parsed.isValidUnityFs)
+        val info = parsed.ifixInfo!!
+        assertTrue(info.isCompleteParse)
+        assertEquals(1, info.fixMethods.size)
+        assertEquals("OnGUI", info.fixMethods[0].methodName)
+        assertEquals("Hello", info.internStrings[0].value)
+
+        // Patch with a LONGER UTF-8 string (different 7-bit length prefix)
+        val (patched, count) = com.example.engine.IfixPatchParser.patchInternStrings(
+            bytes = ifixBytes,
+            original = "Hello",
+            replacement = "Hello_Updated_Longer_String",
+            targetContentOffset = info.internStrings[0].contentOffset,
+            replaceAll = false
+        )
+        assertEquals(1, count)
+        val reparsed = com.example.engine.IfixPatchParser.parse(patched)!!
+        assertTrue(reparsed.isCompleteParse)
+        assertEquals("Hello_Updated_Longer_String", reparsed.internStrings[0].value)
+        assertEquals("OnGUI", reparsed.fixMethods[0].methodName)
+
+        // Wrap in ZIP and verify ContainerKind.ZIP + repack round-trip
+        val zipBytes = com.example.engine.IfixPatchParser.buildZipArchive(
+            listOf(
+                com.example.engine.BundleNode(
+                    id = "n1",
+                    path = "Assembly-CSharp-patch.bytes",
+                    originalOffset = 0L,
+                    flags = 0,
+                    data = patched,
+                    contentType = com.example.engine.NodeContentType.IFIX
+                ),
+                com.example.engine.BundleNode(
+                    id = "n2",
+                    path = "localConfig.json",
+                    originalOffset = 0L,
+                    flags = 0,
+                    data = """{"testCodePatch":true}""".toByteArray(Charsets.UTF_8),
+                    contentType = com.example.engine.NodeContentType.JSON
+                )
+            )
+        )
+        val parsedZip = UnityBundleParser.parse("patch.zip", null, zipBytes)
+        assertEquals(com.example.engine.ContainerKind.ZIP, parsedZip.containerKind)
+        assertTrue(parsedZip.isRecognizedFormat)
+        assertEquals(2, parsedZip.nodes.size)
+        assertEquals(com.example.engine.NodeContentType.IFIX, parsedZip.nodes[0].contentType)
+        assertEquals("Hello_Updated_Longer_String", parsedZip.ifixInfo?.internStrings?.get(0)?.value)
+    }
+
+    @Test
+    fun ifixZip_realUploadedSample_parsesByteExact() {
+        val sampleFile = java.io.File("../public/assets/aistudio/File_M_u.zip_319fab24.txt")
+            .takeIf { it.exists() }
+            ?: java.io.File("public/assets/aistudio/File_M_u.zip_319fab24.txt")
+        if (!sampleFile.exists()) return
+
+        val parsed = UnityBundleParser.parse(sampleFile.name, null, sampleFile.readBytes())
+        assertEquals(com.example.engine.ContainerKind.ZIP, parsed.containerKind)
+        assertTrue(parsed.isRecognizedFormat)
+        assertEquals(2, parsed.nodes.size)
+        val info = parsed.ifixInfo!!
+        assertEquals("0x66A319B20DB4A2CB", info.magicHex)
+        assertEquals(123, info.externTypes.size)
+        assertEquals(237, info.vmMethodCount)
+        assertEquals(262, info.externMethods.size)
+        assertEquals(618, info.internStringCount)
+        assertEquals(401, info.fieldCount)
+        assertEquals(375, info.newFieldCount)
+        assertEquals(4, info.fixMethods.size)
+        assertTrue(info.isCompleteParse)
+        assertEquals(3_101_588, info.totalByteCount)
+        assertEquals(info.totalByteCount, info.parsedByteCount)
+    }
+
+    @Test
+    fun ifixCodec_realUploadedSample_losslessRoundTrip() {
+        val sampleFile = java.io.File("../public/assets/aistudio/File_M_u.zip_319fab24.txt")
+            .takeIf { it.exists() }
+            ?: java.io.File("public/assets/aistudio/File_M_u.zip_319fab24.txt")
+        if (!sampleFile.exists()) return
+
+        val parsed = UnityBundleParser.parse(sampleFile.name, null, sampleFile.readBytes())
+        val ifixNode = parsed.nodes.first { it.contentType == com.example.engine.NodeContentType.IFIX }
+        val originalBytes = ifixNode.data
+
+        val doc = com.example.engine.IfixCodec.decode(originalBytes)!!
+        val reencoded = com.example.engine.IfixCodec.encode(doc)
+
+        assertEquals(originalBytes.size, reencoded.size)
+        assertArrayEquals(originalBytes, reencoded)
+        assertEquals(com.example.engine.IfixStringKind.PNG, doc.internStrings.firstNotNullOfOrNull {
+            com.example.engine.IfixBase64Helper.classify(it).takeIf { k -> k == com.example.engine.IfixStringKind.PNG }
+        })
+    }
+
+    @Test
+    fun ifixCodec_templateCreateAndEdit_roundTrip() {
+        val template = com.example.engine.IfixCodec.createTemplateDocument(
+            assemblyVersion = "2.1.0.0",
+            targetType = "MyGame.Hud",
+            hookMethodName = "Render"
+        )
+        val edited = template.copy(
+            externTypes = template.externTypes + "UnityEngine.Color, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+            internStrings = template.internStrings + "updated_value_vi",
+            fixMethods = template.fixMethods + com.example.engine.IfixFixMethodDoc(
+                isGeneric = false,
+                declaringTypeIndex = 1,
+                name = "Update",
+                paramTypeIndices = listOf(3),
+                vmMethodId = 0
+            ),
+            vmMethods = template.vmMethods + com.example.engine.IfixVmMethodDoc(
+                instructions = listOf(
+                    com.example.engine.IfixInstructionDoc(57, 0x00020004),
+                    com.example.engine.IfixInstructionDoc(10, 42)
+                )
+            )
+        )
+        val encoded = com.example.engine.IfixCodec.encode(edited)
+        val decoded = com.example.engine.IfixCodec.decode(encoded)!!
+        assertEquals(edited, decoded)
+        assertEquals(2, decoded.fixMethods.size)
+        assertEquals(2, decoded.vmMethods.size)
+        assertEquals(3, decoded.internStrings.size)
+    }
+
+    private fun buildMinimalIfixPatch(
+        bridge: String,
+        externType: String,
+        internStr: String,
+        fixMethodName: String
+    ): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        fun writeLongLE(v: Long) {
+            for (s in 0 until 64 step 8) out.write(((v ushr s) and 0xFFL).toInt())
+        }
+        fun writeIntLE(v: Int) {
+            for (s in 0 until 32 step 8) out.write((v ushr s) and 0xFF)
+        }
+        fun writeStr(s: String) {
+            val b = s.toByteArray(Charsets.UTF_8)
+            var len = b.size
+            while (len >= 0x80) {
+                out.write((len or 0x80) and 0xFF)
+                len = len ushr 7
+            }
+            out.write(len and 0xFF)
+            out.write(b)
+        }
+        writeLongLE(com.example.engine.IfixPatchParser.IFIX_MAGIC)
+        writeStr(bridge)
+        writeIntLE(1) // externTypes
+        writeStr(externType)
+        writeIntLE(1) // vmMethodCount
+        writeIntLE(1) // codeLen
+        writeIntLE(0); writeIntLE(0) // 1 instruction
+        writeIntLE(0) // ehCount
+        writeIntLE(0) // externMethods
+        writeIntLE(1) // internStrings
+        writeStr(internStr)
+        writeIntLE(0) // fields
+        writeIntLE(0) // staticFieldTypes
+        writeIntLE(0) // anonymousStoreyInfos
+        writeStr("IFix.WrappersManagerImpl, Assembly-CSharp, Version=1.0.0.0")
+        writeStr(", Assembly-CSharp, Version=1.0.0.0")
+        out.write(1) // hasBridgeFlag
+        writeIntLE(1) // fixCount
+        out.write(0) // isGeneric=false
+        writeIntLE(0) // declIdx=0
+        writeStr(fixMethodName)
+        writeIntLE(0) // paramCount=0
+        writeIntLE(0) // vmMethodId=0
+        writeIntLE(0) // newClassCount=0
+        return out.toByteArray()
+    }
+
+    @Test
+    fun assetindexer_aimneckAntiban_repacksAndGzipsSuccessfully() {
+        val gzFile = java.io.File("../public/assets/aistudio/assetindexer.Vi_2FQetMzmQI5_2FXbDgrHyWRnC0tg_3D_7fb2d49a.txt")
+            .takeIf { it.exists() }
+            ?: java.io.File("public/assets/aistudio/assetindexer.Vi_2FQetMzmQI5_2FXbDgrHyWRnC0tg_3D_7fb2d49a.txt")
+        if (!gzFile.exists()) return
+
+        val gzBytes = gzFile.readBytes()
+        val unityFsBytes = java.util.zip.GZIPInputStream(java.io.ByteArrayInputStream(gzBytes)).use { it.readBytes() }
+
+        val parsed = UnityBundleParser.parse("assetindexer", null, unityFsBytes)
+        assertTrue(parsed.isValidUnityFs)
+        assertEquals(8, parsed.header?.formatVersion)
+
+        // AimNeck mod: replace bone_Head with bone_Neck
+        val modifiedNodes = parsed.nodes.map { node ->
+            val newPayload = node.data.copyOf()
+            // search and replace bone_Head with bone_Neck (both 9 bytes)
+            var idx = 0
+            val target = "bone_Head".toByteArray(Charsets.UTF_8)
+            val replacement = "bone_Neck".toByteArray(Charsets.UTF_8)
+            while (idx <= newPayload.size - target.size) {
+                var match = true
+                for (j in target.indices) {
+                    if (newPayload[idx + j] != target[j]) {
+                        match = false
+                        break
+                    }
+                }
+                if (match) {
+                    for (j in replacement.indices) {
+                        newPayload[idx + j] = replacement[j]
+                    }
+                    idx += target.size
+                } else {
+                    idx++
+                }
+            }
+            node.copy(data = newPayload, isModified = true)
+        }
+
+        // Repack with correct structure and hash (UnityFS v8, LZ4HC, Antiban recalculated MD5 & sizes)
+        val repackedUnityFs = UnityBundleWriter.buildUnityFs(
+            nodes = modifiedNodes,
+            unityVersion = parsed.header!!.unityVersion,
+            engineVersion = parsed.header!!.engineVersion,
+            compression = parsed.header!!.compressionType,
+            formatVersion = parsed.header!!.formatVersion,
+            needsPaddingAtStart = parsed.header!!.needsPaddingAtStart,
+            trailingBytes = parsed.trailingBytes
+        )
+
+        // Compress back to Gzip format
+        val outGzStream = java.io.ByteArrayOutputStream()
+        java.util.zip.GZIPOutputStream(outGzStream).use { it.write(repackedUnityFs) }
+        val finalGzBytes = outGzStream.toByteArray()
+
+        // Save output to public/assets/aistudio/assetindexer_aimneck_antiban.gzip
+        val outFile = java.io.File("public/assets/aistudio/assetindexer_aimneck_antiban.gzip")
+            .takeIf { it.parentFile?.exists() == true }
+            ?: java.io.File("../public/assets/aistudio/assetindexer_aimneck_antiban.gzip")
+        outFile.writeBytes(finalGzBytes)
+
+        assertTrue(outFile.exists())
+        assertTrue(outFile.length() > 0)
+
+        // Verify re-parsing the repacked bundle
+        val reparsed = UnityBundleParser.parse("assetindexer", null, repackedUnityFs)
+        assertTrue(reparsed.isValidUnityFs)
+        assertEquals(modifiedNodes.size, reparsed.nodes.size)
+        assertTrue(reparsed.nodes.first().data.containsAllBytes( "bone_Neck".toByteArray(Charsets.UTF_8) ))
+    }
+
+    private fun ByteArray.containsAllBytes(sub: ByteArray): Boolean {
+        if (sub.size > this.size) return false
+        for (i in 0..this.size - sub.size) {
+            var match = true
+            for (j in sub.indices) {
+                if (this[i + j] != sub[j]) {
+                    match = false
+                    break
+                }
+            }
+            if (match) return true
+        }
+        return false
+    }
 }

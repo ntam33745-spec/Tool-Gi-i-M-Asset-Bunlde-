@@ -29,6 +29,68 @@ object UnityBundleParser {
         val sha256 = CipherEngine.sha256Hex(workingBytes)
 
         if (!CipherEngine.startsWithUnityFs(workingBytes, 0)) {
+            if (IfixPatchParser.isIfixPatch(workingBytes)) {
+                val ifix = IfixPatchParser.parse(workingBytes)
+                if (ifix != null) {
+                    val node = BundleNode(
+                        id = "ifix_0",
+                        path = fileName,
+                        originalOffset = 0L,
+                        flags = 0,
+                        data = workingBytes,
+                        contentType = NodeContentType.IFIX,
+                        isModified = false
+                    )
+                    return ParsedBundle(
+                        fileName = fileName,
+                        sourceUri = sourceUri,
+                        header = null,
+                        blocks = emptyList(),
+                        nodes = listOf(node),
+                        rawBytes = workingBytes,
+                        cipherApplied = cipherConfig,
+                        entropy = entropy,
+                        sha256 = sha256,
+                        isValidUnityFs = false,
+                        statusNote = null,
+                        hasUnsavedChanges = false,
+                        tilde3dInfo = parseTilde3dFileInfo(fileName),
+                        containerKind = ContainerKind.IFIX,
+                        ifixInfo = ifix
+                    )
+                }
+            }
+
+            if (IfixPatchParser.isZipArchive(workingBytes)) {
+                val zipResult = try {
+                    val zipNodes = IfixPatchParser.readZipNodes(workingBytes)
+                    if (zipNodes.isNotEmpty()) {
+                        val firstIfix = zipNodes.firstOrNull { it.contentType == NodeContentType.IFIX }
+                            ?.let { IfixPatchParser.parse(it.data) }
+                        ParsedBundle(
+                            fileName = fileName,
+                            sourceUri = sourceUri,
+                            header = null,
+                            blocks = emptyList(),
+                            nodes = zipNodes,
+                            rawBytes = workingBytes,
+                            cipherApplied = cipherConfig,
+                            entropy = entropy,
+                            sha256 = sha256,
+                            isValidUnityFs = false,
+                            statusNote = null,
+                            hasUnsavedChanges = false,
+                            tilde3dInfo = parseTilde3dFileInfo(fileName),
+                            containerKind = ContainerKind.ZIP,
+                            ifixInfo = firstIfix
+                        )
+                    } else null
+                } catch (_: Exception) {
+                    null
+                }
+                if (zipResult != null) return zipResult
+            }
+
             return createRawFallback(
                 fileName = fileName,
                 sourceUri = sourceUri,
@@ -36,7 +98,7 @@ object UnityBundleParser {
                 cipherConfig = cipherConfig,
                 entropy = entropy,
                 sha256 = sha256,
-                note = "Không tìm thấy chữ ký UnityFS. Tệp có thể bị mã hóa XOR/AES hoặc có header giả — hãy thử Quét XOR hoặc nhập khóa giải mã."
+                note = "Không tìm thấy chữ ký UnityFS / IFix / ZIP. Tệp có thể bị mã hóa XOR/AES hoặc có header giả — hãy thử Quét XOR hoặc nhập khóa giải mã."
             )
         }
 
@@ -260,6 +322,7 @@ object UnityBundleParser {
 
     fun detectContentType(path: String, bytes: ByteArray): NodeContentType {
         val lower = path.lowercase()
+        if (IfixPatchParser.isIfixPatch(bytes)) return NodeContentType.IFIX
         if (bytes.size >= 8 &&
             bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() &&
             bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte()
@@ -496,14 +559,17 @@ object UnityBundleParser {
         if (!deduplicate) {
             val out = ArrayList<ExtractedEntry>(min(rawStrings.size, maxResults))
             for ((idx, item) in rawStrings.withIndex()) {
-                val kind = classifyExtractedValue(item.value, strictFilter = strictFilter) ?: continue
+                val leadingWs = item.value.indexOfFirst { !it.isWhitespace() }
+                if (leadingWs < 0) continue
+                val trimmed = item.value.trim()
+                val kind = classifyExtractedValue(trimmed, strictFilter = strictFilter) ?: continue
                 out.add(
                     ExtractedEntry(
-                        id = "${node.id}_${item.offset}_$idx",
+                        id = "${node.id}_${item.offset + leadingWs}_$idx",
                         nodeId = node.id,
                         nodeName = node.displayName,
-                        offset = item.offset,
-                        value = item.value,
+                        offset = item.offset + leadingWs,
+                        value = trimmed,
                         kind = kind,
                         occurrences = 1
                     )
@@ -516,13 +582,15 @@ object UnityBundleParser {
         data class Acc(val firstOffset: Int, val kind: ExtractedSymbolKind, var count: Int)
         val map = LinkedHashMap<String, Acc>()
         for (item in rawStrings) {
+            val leadingWs = item.value.indexOfFirst { !it.isWhitespace() }
+            if (leadingWs < 0) continue
             val trimmed = item.value.trim()
             val kind = classifyExtractedValue(trimmed, strictFilter = strictFilter) ?: continue
             val existing = map[trimmed]
             if (existing != null) {
                 existing.count++
             } else if (map.size < maxResults) {
-                map[trimmed] = Acc(item.offset, kind, 1)
+                map[trimmed] = Acc(item.offset + leadingWs, kind, 1)
             }
         }
 
@@ -557,6 +625,20 @@ object UnityBundleParser {
                 node.contentType == NodeContentType.AUDIO
             ) {
                 continue
+            }
+            if (node.contentType == NodeContentType.IFIX) {
+                val info = IfixPatchParser.parse(node.data)
+                if (info != null) {
+                    result.addAll(
+                        IfixPatchParser.extractEntries(
+                            node = node,
+                            info = info,
+                            strictFilter = strictFilter,
+                            maxResults = maxPerNode
+                        )
+                    )
+                    continue
+                }
             }
             result.addAll(
                 extractEntries(

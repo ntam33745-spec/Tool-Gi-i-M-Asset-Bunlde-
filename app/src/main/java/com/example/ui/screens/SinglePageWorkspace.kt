@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoFixHigh
@@ -71,6 +72,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -81,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.BundleHistoryEntity
 import com.example.engine.BundleNode
+import com.example.engine.ContainerKind
 import com.example.engine.ExtractedEntry
 import com.example.engine.ExtractedSymbolKind
 import com.example.engine.ParsedBundle
@@ -119,6 +127,8 @@ fun SinglePageWorkspace(
     onPickFile: () -> Unit,
     onCreateSample: () -> Unit,
     onCreateLockedSample: () -> Unit,
+    onCreateIfixTemplate: () -> Unit,
+    onOpenIfixEditor: () -> Unit,
     onOpenHistory: (BundleHistoryEntity) -> Unit,
     onDeleteHistory: (Long) -> Unit,
     onOpenDecryptSheet: () -> Unit,
@@ -138,6 +148,7 @@ fun SinglePageWorkspace(
             onPickFile = onPickFile,
             onCreateSample = onCreateSample,
             onCreateLockedSample = onCreateLockedSample,
+            onCreateIfixTemplate = onCreateIfixTemplate,
             onOpenHistory = onOpenHistory,
             onDeleteHistory = onDeleteHistory,
             modifier = modifier
@@ -150,6 +161,7 @@ fun SinglePageWorkspace(
             isExtracting = isExtracting,
             deduplicateExtracted = deduplicateExtracted,
             strictFilterExtracted = strictFilterExtracted,
+            onOpenIfixEditor = onOpenIfixEditor,
             onOpenDecryptSheet = onOpenDecryptSheet,
             onOpenExportSheet = onOpenExportSheet,
             onRunAutoScan = onRunAutoScan,
@@ -170,6 +182,7 @@ private fun CleanUploadHome(
     onPickFile: () -> Unit,
     onCreateSample: () -> Unit,
     onCreateLockedSample: () -> Unit,
+    onCreateIfixTemplate: () -> Unit,
     onOpenHistory: (BundleHistoryEntity) -> Unit,
     onDeleteHistory: (Long) -> Unit,
     modifier: Modifier = Modifier
@@ -220,7 +233,7 @@ private fun CleanUploadHome(
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             StatusPill(
-                                text = "UNITYFS v6–8  •  ~3D  •  LZ4HC",
+                                text = "UNITYFS  •  ~3D  •  IFIX  •  ZIP",
                                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
                                 contentColor = MaterialTheme.colorScheme.primary
                             )
@@ -293,7 +306,7 @@ private fun CleanUploadHome(
                         }
 
                         Text(
-                            text = ".bundle  •  .unity3d  •  .ab  •  ~3D  •  .assets",
+                            text = ".bundle  •  .unity3d  •  ~3D  •  .zip  •  .bytes (IFix)",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -321,7 +334,7 @@ private fun CleanUploadHome(
             item(key = "quick_try") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilledTonalButton(
                         onClick = onCreateSample,
@@ -329,10 +342,11 @@ private fun CleanUploadHome(
                             .weight(1f)
                             .height(48.dp)
                             .testTag("create_sample_button"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
-                        Icon(Icons.Rounded.Science, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.Rounded.Science, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text("Mẫu LZ4", maxLines = 1)
                     }
 
@@ -342,16 +356,36 @@ private fun CleanUploadHome(
                             .weight(1f)
                             .height(48.dp)
                             .testTag("create_xor_sample_button"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
                         Icon(
                             Icons.Rounded.EnhancedEncryption,
                             contentDescription = null,
                             tint = ext.warning,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text("Thử XOR", color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                    }
+
+                    OutlinedButton(
+                        onClick = onCreateIfixTemplate,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("create_ifix_template_button"),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Code,
+                            contentDescription = null,
+                            tint = ext.verified,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Tạo IFix", color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                     }
                 }
             }
@@ -429,6 +463,7 @@ private fun CleanDecodedWorkspace(
     isExtracting: Boolean,
     deduplicateExtracted: Boolean,
     strictFilterExtracted: Boolean,
+    onOpenIfixEditor: () -> Unit,
     onOpenDecryptSheet: () -> Unit,
     onOpenExportSheet: () -> Unit,
     onRunAutoScan: () -> Unit,
@@ -446,7 +481,9 @@ private fun CleanDecodedWorkspace(
     var showFilterMenu by remember { mutableStateOf(false) }
     var showAddFunctionDialog by remember { mutableStateOf(false) }
     var showAddNodeDialog by remember { mutableStateOf(false) }
+    var showBundleInfoDialog by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<ExtractedEntry?>(null) }
+    val context = LocalContext.current
 
     val counts by remember(extractedEntries) {
         derivedStateOf {
@@ -493,7 +530,11 @@ private fun CleanDecodedWorkspace(
             // Compact Bundle Info Bar
             item(key = "bundle_summary") {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { showBundleInfoDialog = true }
+                        .testTag("bundle_summary_card"),
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = BorderStroke(
@@ -515,14 +556,14 @@ private fun CleanDecodedWorkspace(
                                     .size(36.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(
-                                        if (bundle.isValidUnityFs) ext.verifiedContainer else ext.warningContainer
+                                        if (bundle.isRecognizedFormat) ext.verifiedContainer else ext.warningContainer
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = if (bundle.isValidUnityFs) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                                    imageVector = if (bundle.isRecognizedFormat) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
                                     contentDescription = null,
-                                    tint = if (bundle.isValidUnityFs) ext.verified else ext.warning,
+                                    tint = if (bundle.isRecognizedFormat) ext.verified else ext.warning,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -534,11 +575,24 @@ private fun CleanDecodedWorkspace(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 val summaryParts = buildList {
-                                    bundle.header?.let {
-                                        add("v${it.formatVersion}")
-                                        add(it.engineVersion)
-                                        add(it.compressionType.label)
-                                    } ?: add("RAW")
+                                    when (bundle.containerKind) {
+                                        ContainerKind.UNITY_FS -> bundle.header?.let {
+                                            add("v${it.formatVersion}")
+                                            add(it.engineVersion)
+                                            add(it.compressionType.label)
+                                        }
+                                        ContainerKind.IFIX -> {
+                                            add("IFix")
+                                            bundle.ifixInfo?.assemblyVersion?.let { add("v$it") }
+                                            bundle.ifixInfo?.let { add("${it.vmMethodCount} method") }
+                                        }
+                                        ContainerKind.ZIP -> {
+                                            add("ZIP")
+                                            add("${bundle.nodes.size} tệp")
+                                            if (bundle.ifixInfo != null) add("IFix")
+                                        }
+                                        ContainerKind.RAW -> add("RAW")
+                                    }
                                     serializedInfo?.let { add(it.targetPlatformName) }
                                     add(UnityBundleParser.formatBytes(bundle.totalNodeBytes))
                                 }
@@ -576,12 +630,34 @@ private fun CleanDecodedWorkspace(
                         }
 
                         // Compact optional extra tags (only when relevant)
-                        val hasExtras = bundle.tilde3dInfo != null || bundle.trailingBytes.isNotEmpty() || serializedInfo != null
+                        val hasExtras = bundle.tilde3dInfo != null ||
+                            bundle.trailingBytes.isNotEmpty() ||
+                            serializedInfo != null ||
+                            bundle.ifixInfo != null
                         if (hasExtras) {
                             Row(
                                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
+                                bundle.ifixInfo?.let { ifix ->
+                                    StatusPill(
+                                        text = "IFix: ${ifix.fixMethods.size} hook",
+                                        containerColor = ext.verifiedContainer,
+                                        contentColor = ext.verified
+                                    )
+                                    StatusPill(
+                                        text = "${ifix.internStringCount} chuỗi",
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (ifix.embeddedBase64Count > 0) {
+                                        StatusPill(
+                                            text = "${ifix.embeddedBase64Count} Base64",
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                                 bundle.tilde3dInfo?.let {
                                     StatusPill(
                                         text = "~3D: ${it.logicalName}",
@@ -605,13 +681,28 @@ private fun CleanDecodedWorkspace(
                                 }
                             }
                         }
+
+                        if (bundle.ifixInfo != null) {
+                            Button(
+                                onClick = onOpenIfixEditor,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("open_full_ifix_editor_button"),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Mở trình sửa IFix đầy đủ")
+                            }
+                        }
                     }
                 }
             }
 
-            // Inline warning ONLY if not valid UnityFS
+            // Inline warning ONLY if format is unrecognized (possible encryption)
             item(key = "encrypt_warning") {
-                AnimatedVisibility(visible = !bundle.isValidUnityFs) {
+                AnimatedVisibility(visible = !bundle.isRecognizedFormat) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
@@ -630,7 +721,7 @@ private fun CleanDecodedWorkspace(
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
-                                    text = "Quét XOR tự động hoặc nhập khóa.",
+                                    text = bundle.statusNote ?: "Quét XOR tự động hoặc nhập khóa.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -870,6 +961,114 @@ private fun CleanDecodedWorkspace(
                 editingEntry = null
             }
         )
+    }
+
+    if (showBundleInfoDialog) {
+        val copyText: (String, String) -> Unit = { label, value ->
+            val cm = context.getSystemService(ClipboardManager::class.java)
+            cm?.setPrimaryClip(ClipData.newPlainText(label, value))
+            Toast.makeText(context, "Đã sao chép $label", Toast.LENGTH_SHORT).show()
+        }
+        AlertDialog(
+            onDismissRequest = { showBundleInfoDialog = false },
+            icon = { Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text("Thông tin kỹ thuật") },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    InfoLine("Tệp", bundle.fileName)
+                    InfoLine("Định dạng", bundle.containerKind.label)
+                    InfoLine("Kích thước gốc", UnityBundleParser.formatBytes(bundle.rawBytes.size.toLong()))
+                    InfoLine("Dữ liệu đã giải nén", UnityBundleParser.formatBytes(bundle.totalNodeBytes))
+                    InfoLine("Entropy", "%.4f bit/byte".format(bundle.entropy))
+                    InfoLine("Mã hóa đã gỡ", bundle.cipherApplied.summary())
+                    bundle.header?.let { h ->
+                        InfoLine("UnityFS", "v${h.formatVersion} • ${h.unityVersion} • ${h.engineVersion}")
+                        InfoLine("Nén / Cờ", "${h.compressionType.label} • flags=0x${h.flags.toString(16)} • ${bundle.blocks.size} khối")
+                    }
+                    bundle.ifixInfo?.let { ifix ->
+                        InfoLine("IFix Magic", "${ifix.magicHex} (${if (ifix.isCompleteParse) "Đầy đủ 100%" else "${ifix.parsedByteCount}/${ifix.totalByteCount} B"})")
+                        InfoLine("IFix Bridge", ifix.shortBridgeName)
+                        InfoLine("VM / Extern", "${ifix.vmMethodCount} VM method (${ifix.totalInstructionCount} lệnh) • ${ifix.externMethods.size} extern method • ${ifix.externTypes.size} type")
+                        InfoLine("Chuỗi / Trường", "${ifix.internStringCount} chuỗi (${ifix.embeddedBase64Count} Base64) • ${ifix.fieldCount} trường (${ifix.newFieldCount} mới)")
+                        if (ifix.fixMethods.isNotEmpty()) {
+                            InfoLine(
+                                "Hàm vá (hook)",
+                                ifix.fixMethods.joinToString("\n") { "${it.displaySignature} → VM#${it.vmMethodId}" }
+                            )
+                        }
+                    }
+                    serializedInfo?.let { sf ->
+                        InfoLine("SerializedFile", "v${sf.version} • ${sf.targetPlatformName} • ${sf.typeCount} type • TypeTree=${if (sf.enableTypeTree) "Bật" else "Tắt"}")
+                    }
+                    bundle.tilde3dInfo?.let { t3d ->
+                        InfoLine("Gói ~3D", "${t3d.logicalName} (${t3d.encodedHash})")
+                        t3d.decodedHashHex?.let { hex ->
+                            CopyableInfoLine("Hash ~3D", hex) { copyText("Hash ~3D", hex) }
+                        }
+                    }
+                    CopyableInfoLine("SHA-256", bundle.sha256) { copyText("SHA-256", bundle.sha256) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showBundleInfoDialog = false }) { Text("Đóng") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun InfoLine(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun CopyableInfoLine(label: String, value: String, onCopy: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClick = onCopy)
+            .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        IconButton(onClick = onCopy) {
+            Icon(
+                imageVector = Icons.Rounded.ContentCopy,
+                contentDescription = "Sao chép $label",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 

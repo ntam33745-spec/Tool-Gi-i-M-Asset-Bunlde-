@@ -5,6 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
+import com.example.ui.screens.IfixEditorScreen
 import com.example.ui.screens.NodeEditorScreen
 import com.example.ui.screens.SinglePageWorkspace
 import com.example.ui.sheets.DecryptBottomSheet
@@ -129,9 +132,23 @@ fun HyperLockApp(
         val ext = LocalHyperLockColors.current
         val currentBundle = uiState.currentBundle
         val activeNode = currentBundle?.nodes?.find { it.id == uiState.editingNodeId }
+        val activeIfixNode = currentBundle?.nodes?.find { it.id == uiState.ifixEditorNodeId }
 
         Box(modifier = Modifier.fillMaxSize()) {
-            if (activeNode != null) {
+            if (activeIfixNode != null) {
+                IfixEditorScreen(
+                    node = activeIfixNode,
+                    onBack = viewModel::closeIfixEditor,
+                    onCommitBytes = { bytes, msg ->
+                        viewModel.updateNodeData(activeIfixNode.id, bytes, msg)
+                    },
+                    onExportStandaloneBytes = { suggestedName, bytes ->
+                        exportingIsBundle = false
+                        viewModel.prepareRawBytesExport(bytes, suggestedName)
+                        saveDocumentLauncher.launch(suggestedName)
+                    }
+                )
+            } else if (activeNode != null) {
                 NodeEditorScreen(
                     node = activeNode,
                     hexBytesPerRow = settings.hexBytesPerRow,
@@ -291,6 +308,8 @@ fun HyperLockApp(
                             onPickFile = { openBundleLauncher.launch(arrayOf("*/*")) },
                             onCreateSample = { viewModel.loadSampleBundle(encryptedXor = false) },
                             onCreateLockedSample = { viewModel.loadSampleBundle(encryptedXor = true) },
+                            onCreateIfixTemplate = { viewModel.createNewIfixTemplate() },
+                            onOpenIfixEditor = { viewModel.openIfixEditor() },
                             onOpenHistory = { viewModel.reopenHistoryItem(it) },
                             onDeleteHistory = { viewModel.deleteHistoryItem(it) },
                             onOpenDecryptSheet = { viewModel.setDecryptSheetVisible(true) },
@@ -329,7 +348,9 @@ fun HyperLockApp(
                     onDismiss = { viewModel.setDecryptSheetVisible(false) },
                     onRunAutoScan = { viewModel.runAutoScan() },
                     onApplyCipher = { viewModel.applyCipher(it, closeSheet = true) },
-                    onApplyProfile = { viewModel.applyKeyProfile(it) }
+                    onApplyProfile = { viewModel.applyKeyProfile(it) },
+                    onSaveProfile = { name, config, note -> viewModel.saveKeyProfile(name, config, note) },
+                    onDeleteProfile = { viewModel.deleteKeyProfile(it) }
                 )
             }
 
@@ -398,10 +419,16 @@ fun HyperLockApp(
 
             // Blocking Busy Overlay
             if (uiState.isBusy) {
+                val blockerSource = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.72f)),
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.72f))
+                        .clickable(
+                            interactionSource = blockerSource,
+                            indication = null,
+                            onClick = {}
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
